@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CITC to BAS Course Mapping Analysis</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --memphis-blue: #003087;
+            --memphis-gray: #53565A;
+            --success-green: #28a745;
+            --warning-yellow: #ffc107;
+            --danger-red: #dc3545;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .header {
+            background: var(--memphis-blue);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        .header h1 { font-size: 2.2rem; margin-bottom: 10px; }
+        .header p { opacity: 0.9; font-size: 1.1rem; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--memphis-blue);
+        }
+        .stat-label { color: var(--memphis-gray); margin-top: 5px; }
+        .stat-card.green .stat-value { color: var(--success-green); }
+        .stat-card.yellow .stat-value { color: var(--warning-yellow); }
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+        @media (max-width: 900px) {
+            .content-grid { grid-template-columns: 1fr; }
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            color: var(--memphis-blue);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .mapping-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        .mapping-table th {
+            background: var(--memphis-blue);
+            color: white;
+            padding: 12px 8px;
+            text-align: left;
+        }
+        .mapping-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .mapping-table tr:hover { background: #f8f9fa; }
+        .overlap-high { background: #c6efce !important; }
+        .overlap-med { background: #ffeb9c !important; }
+        .overlap-low { background: #ffc7ce !important; }
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .badge-danger { background: #f8d7da; color: #721c24; }
+        .pathway-card {
+            background: #f8f9fa;
+            border-left: 4px solid var(--memphis-blue);
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 0 8px 8px 0;
+        }
+        .pathway-card h4 { color: var(--memphis-blue); margin-bottom: 8px; }
+        .pathway-card ul { margin-left: 20px; margin-top: 8px; }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 20px 0;
+        }
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: var(--memphis-gray);
+            font-size: 0.9rem;
+        }
+        .highlight-box {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .highlight-box h3 { color: var(--memphis-blue); margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎓 CITC to BAS Course Mapping Analysis</h1>
+            <p>Southwest Tennessee Community College → University of Memphis Polytechnic</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value">20</div>
+                <div class="stat-label">CITC Courses Mapped</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-value">69%</div>
+                <div class="stat-label">Average Overlap</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">45</div>
+                <div class="stat-label">Max Transfer Credits</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-value">2-2.5</div>
+                <div class="stat-label">Years to BAS</div>
+            </div>
+        </div>
+
+        <div class="content-grid">
+            <div class="card">
+                <h2>📊 Overlap Distribution</h2>
+                <div class="chart-container">
+                    <canvas id="overlapChart"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <h2>💰 Career Outcomes by Concentration</h2>
+                <div class="chart-container">
+                    <canvas id="salaryChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 25px;">
+            <h2>🔄 Key Course Mappings</h2>
+            <table class="mapping-table">
+                <thead>
+                    <tr>
+                        <th>CITC Course</th>
+                        <th>BAS Equivalent</th>
+                        <th>Overlap</th>
+                        <th>Transfer Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>CITC 2356 - Python Programming</td><td>TECH 1211 - Intro to Python</td><td class="overlap-high">85%</td><td><span class="badge badge-success">Direct Transfer</span></td></tr>
+                    <tr><td>CITC 1323 - Routing/Switching</td><td>TECH 3215 - Network Fundamentals</td><td class="overlap-high">85%</td><td><span class="badge badge-success">Direct Transfer + CCNA</span></td></tr>
+                    <tr><td>CITC 2340 - Advanced Database</td><td>CSCI 3222 - Database Mgmt</td><td class="overlap-high">80%</td><td><span class="badge badge-success">Direct Transfer</span></td></tr>
+                    <tr><td>CITC 2335 - System Analysis</td><td>INFS 3700 - Systems Analysis</td><td class="overlap-high">80%</td><td><span class="badge badge-success">Direct Transfer</span></td></tr>
+                    <tr><td>INFS 1010 - Computer Applications</td><td>TECH 1010 - Comp Apps in Tech</td><td class="overlap-high">75%</td><td><span class="badge badge-success">Direct Transfer</span></td></tr>
+                    <tr><td>CITC 2320 - Network Security</td><td>CSCI 4017 - Info Assurance</td><td class="overlap-high">75%</td><td><span class="badge badge-success">Direct Transfer</span></td></tr>
+                    <tr><td>CITC 1303 - Intro to Database</td><td>CSCI 3222 - Database Mgmt</td><td class="overlap-high">70%</td><td><span class="badge badge-success">Direct + Supplement</span></td></tr>
+                    <tr><td>CITC 1301 - Intro Programming</td><td>TECH 1211 - Intro to Python</td><td class="overlap-med">65%</td><td><span class="badge badge-warning">Bridge Needed</span></td></tr>
+                    <tr><td>CITC 1302 - OOP</td><td>TECH 2251 - Advanced Programming</td><td class="overlap-med">60%</td><td><span class="badge badge-warning">Bridge Needed</span></td></tr>
+                    <tr><td>CITC 2355 - Advanced Scripting</td><td>TECH 3712 - Automation with AI</td><td class="overlap-low">50%</td><td><span class="badge badge-danger">Significant Gaps</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="highlight-box">
+            <h3>🎯 Key Finding: Python Pathway Advantage</h3>
+            <p>Students completing <strong>CITC 2356 (Python Programming)</strong> have an 85% overlap with BAS requirements, enabling a seamless transition to the Applied AI concentration. This pathway aligns directly with high-demand careers in AI/ML with median salaries of $126,830.</p>
+        </div>
+
+        <div class="content-grid">
+            <div class="card">
+                <h2>🛤️ Recommended Pathways</h2>
+                
+                <div class="pathway-card">
+                    <h4>Information Technology Concentration</h4>
+                    <p><strong>Best CITC Courses:</strong> CITC 1323, 1324, 2320, 2335, 1303</p>
+                    <p><strong>Transfer Credits:</strong> ~45 credits | <strong>Timeline:</strong> 2-2.5 years</p>
+                    <ul>
+                        <li>Network Administrator: $91,950</li>
+                        <li>Systems Administrator: $91,950</li>
+                    </ul>
+                </div>
+
+                <div class="pathway-card">
+                    <h4>Applied AI Concentration</h4>
+                    <p><strong>Best CITC Courses:</strong> CITC 2356, 1303, 2340, 2335</p>
+                    <p><strong>Transfer Credits:</strong> ~40 credits | <strong>Timeline:</strong> 2.5 years</p>
+                    <ul>
+                        <li>AI Developer: $126,830</li>
+                        <li>Data Engineer: $126,830</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>⚠️ Gap Analysis Summary</h2>
+                <table class="mapping-table">
+                    <thead>
+                        <tr>
+                            <th>Skill Gap</th>
+                            <th>CITC</th>
+                            <th>BAS</th>
+                            <th>Bridge</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Programming Language</td><td>Java</td><td>Python</td><td>2-week module</td></tr>
+                        <tr><td>AI/ML Integration</td><td>None</td><td>Core</td><td>AIFA 1000</td></tr>
+                        <tr><td>Cloud Computing</td><td>Minimal</td><td>Azure</td><td>TECH 4711</td></tr>
+                        <tr><td>Data Science</td><td>None</td><td>NumPy/Pandas</td><td>TECH 1211</td></tr>
+                        <tr><td>Network Security</td><td>Strong ✓</td><td>Standard</td><td>None needed</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Data Sources: THEC Supply & Demand Report 2023-2025 | O*NET Bright Outlook | MIT Living Wage Calculator | JobsEQ Analytics</p>
+            <p>University of Memphis Herff College of Engineering - Engineering Technology Department</p>
+        </div>
+    </div>
+
+    <script>
+        // Overlap Distribution Chart
+        new Chart(document.getElementById('overlapChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['High (70%+)', 'Medium (50-69%)', 'Low (<50%)'],
+                datasets: [{
+                    data: [11, 5, 4],
+                    backgroundColor: ['#28a745', '#ffc107', '#dc3545'],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' },
+                    title: { display: true, text: 'Course Overlap Distribution (20 courses)' }
+                }
+            }
+        });
+
+        // Salary Chart
+        new Chart(document.getElementById('salaryChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Applied AI', 'Construction', 'IT', 'Manufacturing'],
+                datasets: [{
+                    label: 'Median Salary',
+                    data: [126830, 98890, 91950, 65890],
+                    backgroundColor: ['#2196F3', '#4CAF50', '#FF9800', '#9C27B0'],
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    title: { display: true, text: 'Median Salary by BAS Concentration' }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { callback: v => '$' + (v/1000) + 'K' }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
